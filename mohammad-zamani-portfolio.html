@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mohammad Zamani — High-CTR YouTube Thumbnails</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090B;
+      --surface: #121215;
+      --surface-hover: #17171B;
+      --border: #222226;
+      --border-light: #2E2E34;
+      --text: #F4F4F5;
+      --muted: #A1A1AA;
+      --subtle: #71717A;
+      --accent: #A60028;
+      --accent-hover: #C40030;
+      --cyan: #06B6D4;
+      --cyan-hover: #22D3EE;
+      --gold: #F5C142;
+      --green: #22C55E;
+      --green-soft: rgba(34, 197, 94, 0.12);
+      --green-bg: rgba(34, 197, 94, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Hard-lock outer viewport & block scroll chaining to Google Sites wrapper */
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Self-Contained Viewport Scroller */
+    #app-scroller {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      scrollbar-width: thin;
+      scrollbar-color: #26262B var(--bg);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #app-scroller::-webkit-scrollbar { width: 6px; height: 6px; }
+    #app-scroller::-webkit-scrollbar-track { background: var(--bg); }
+    #app-scroller::-webkit-scrollbar-thumb { background: #26262B; border-radius: 999px; }
+    #app-scroller::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Reset button defaults for scroll triggers */
+    .scroll-trigger {
+      appearance: none;
+      -webkit-appearance: none;
+      background: none;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Navigation */
+    nav {
+      padding: 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .brand-avatar {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      background: #000;
+      flex-shrink: 0;
+      box-shadow: 0 0 22px rgba(166, 0, 40, 0.35);
+      transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+
+    .brand:hover .brand-avatar {
+      transform: scale(1.05);
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 28px rgba(166, 0, 40, 0.52);
+    }
+
+    .brand-avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .brand-avatar img.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .brand-avatar img.portrait-img {
+      transform: scale(1.72) translateY(12%);
+    }
+
+    .brand-avatar img.portrait-img.active {
+      opacity: 1;
+      transform: scale(1.62) translateY(12%);
+    }
+
+    .brand-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .brand-name span { color: var(--accent); }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-link-item {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    .nav-link-item:hover { color: var(--text); }
+
+    .btn-sm {
+      background: var(--accent);
+      color: #fff !important;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600 !important;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-sm:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 96px 0 84px;
+      max-width: 820px;
+      position: relative;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: var(--accent);
+      margin-bottom: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(2.7rem, 5.4vw, 4.5rem);
+      line-height: 1.08;
+      text-transform: uppercase;
+      margin-bottom: 30px;
+      letter-spacing: -0.5px;
+      min-height: 2.16em;
+      user-select: none;
+      cursor: default;
+      position: relative;
+      z-index: 1;
+    }
+
+    .word {
+      display: inline-block;
+      white-space: nowrap;
+      margin-right: 0.24em;
+      pointer-events: none;
+    }
+
+    .char {
+      display: inline-block;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 630px;
+      margin-bottom: 38px;
+      font-weight: 400;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-decoration: none;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(166, 0, 40, 0.34);
+    }
+
+    .btn-cyan {
+      background: var(--cyan);
+      color: #09090B;
+      border: 1px solid var(--cyan);
+      font-weight: 700;
+    }
+
+    .btn-cyan:hover {
+      background: var(--cyan-hover);
+      border-color: var(--cyan-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-outline {
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      background: transparent;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      transform: translateY(-2px);
+    }
+
+    /* Sections */
+    section { padding: 84px 0; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-header { margin-bottom: 40px; }
+
+    h2 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(1.85rem, 3vw, 2.25rem);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 580px;
+    }
+
+    /* 3x3 Portfolio Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card:hover .thumb-wrap img { transform: scale(1.035); }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .card-footer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      font-weight: 600;
+    }
+
+    .card-hint {
+      font-size: 0.72rem;
+      color: var(--accent);
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      font-weight: 600;
+    }
+
+    .card:hover .card-hint {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Interactive A/B Testing Section */
+    .ab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    .ab-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ab-card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-3px);
+    }
+
+    .ab-card.selected {
+      border-color: var(--green);
+      box-shadow: 0 12px 32px rgba(34, 197, 94, 0.14);
+    }
+
+    .ab-content {
+      padding: 22px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .ab-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ab-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .ab-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      color: var(--muted);
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .ab-card.selected .ab-pill {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: var(--green);
+    }
+
+    .pros-cons {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .pros-cons div strong {
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .pros-cons .pro-label { color: var(--green); }
+    .pros-cons .con-label { color: #F59E0B; }
+
+    .ab-fit-box {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease, margin-top 0.35s ease;
+      margin-top: 0;
+    }
+
+    .ab-card.selected .ab-fit-box {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 6px;
+    }
+
+    .ab-fit-inner { overflow: hidden; }
+
+    .ab-fit-text {
+      padding: 14px 16px;
+      background: var(--green-bg);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+      border-left: 3px solid var(--green);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #ECFDF5;
+      line-height: 1.55;
+    }
+
+    .ab-fit-text strong { color: var(--green); }
+
+    /* About Section */
+    .about-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 48px;
+      display: grid;
+      grid-template-columns: 185px 1.25fr 1fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .profile-wrap {
+      width: 185px;
+      height: 185px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    .profile-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 18%;
+      display: block;
+    }
+
+    .about-text h2 { margin-bottom: 14px; }
+    .about-text p {
+      color: var(--muted);
+      font-size: 0.97rem;
+      line-height: 1.7;
+    }
+    .about-text strong { color: var(--text); font-weight: 600; }
+
+    .pillars {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .pillars li {
+      padding-left: 16px;
+      border-left: 2px solid var(--accent);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .pillars strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.93rem;
+    }
+
+    /* Pricing Packages */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .price-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-light);
+    }
+
+    .price-card.featured {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.08) 0%, var(--surface) 100%);
+      box-shadow: 0 0 28px rgba(6, 182, 212, 0.08);
+      position: relative;
+    }
+
+    .price-card.featured:hover {
+      border-color: var(--cyan-hover);
+      box-shadow: 0 12px 32px rgba(6, 182, 212, 0.14);
+    }
+
+    .featured-tag {
+      position: absolute;
+      top: -12px;
+      right: 24px;
+      background: var(--cyan);
+      color: #09090B;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .plan-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .plan-price {
+      font-size: 2.35rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      letter-spacing: -0.5px;
+    }
+
+    .plan-price span {
+      font-size: 0.88rem;
+      font-weight: 400;
+      color: var(--muted);
+      letter-spacing: 0;
+    }
+
+    .plan-features {
+      list-style: none;
+      margin-bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      color: var(--muted);
+      font-size: 0.91rem;
+    }
+
+    .plan-features li {
+      position: relative;
+      padding-left: 16px;
+    }
+
+    .plan-features li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .price-card.featured .plan-features li::before {
+      background: var(--cyan);
+    }
+
+    .price-card .btn {
+      width: 100%;
+    }
+
+    .crypto-note {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .crypto-note strong { color: var(--text); }
+    .crypto-note .gold-label { color: var(--gold); }
+
+    /* Footer / Contact */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 84px 0 88px;
+      text-align: center;
+    }
+
+    footer h2 { margin-bottom: 12px; }
+    footer p {
+      color: var(--muted);
+      margin-bottom: 34px;
+      font-size: 0.98rem;
+    }
+
+    .contact-links {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 44px;
+    }
+
+    @keyframes contactCyanBreath {
+      0% {
+        transform: scale(1);
+        border-color: var(--border);
+        box-shadow: 0 0 0 rgba(6, 182, 212, 0);
+      }
+      45% {
+        transform: scale(1.032);
+        border-color: rgba(6, 182, 212, 0.72);
+        box-shadow: 0 0 22px rgba(6, 182, 212, 0.24), inset 0 0 12px rgba(6, 182, 212, 0.06);
+      }
+      100% {
+        transform: scale(1);
+        border-color: rgba(6, 182, 212, 0.34);
+        box-shadow: 0 0 12px rgba(6, 182, 212, 0.1);
+      }
+    }
+
+    .contact-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 13px 22px;
+      border-radius: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      will-change: transform, box-shadow, border-color;
+      transition: border-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.3s ease;
+    }
+
+    .contact-chip.glow-ambient {
+      border-color: rgba(6, 182, 212, 0.34);
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.1);
+    }
+
+    .contact-chip.glow-pulse {
+      animation: contactCyanBreath 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    .contact-chip:hover {
+      border-color: var(--cyan);
+      color: #FFFFFF;
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.28);
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .copyright {
+      font-size: 0.8rem;
+      color: #52525B;
+    }
+
+    /* Smart Back-to-Top Button */
+    .back-to-top {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(18, 18, 21, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 900;
+      opacity: 0;
+      transform: translateY(10px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .back-to-top.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .back-to-top:hover {
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(166, 0, 40, 0.38), 0 8px 24px rgba(0, 0, 0, 0.5);
+      transform: translateY(-3px) scale(1.04);
+    }
+
+    .back-to-top svg { transition: transform 0.22s ease; }
+    .back-to-top:hover svg { transform: translateY(-1.5px); }
+
+    /* Compact Single-Screen Case Study Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 94vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-backdrop.active .modal { transform: translateY(0) scale(1); }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(9, 9, 11, 0.82);
+      color: #fff;
+      border: 1px solid var(--border-light);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .modal-media {
+      width: 100%;
+      background: #000;
+      flex-shrink: 0;
+    }
+
+    .modal img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 46vh;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-content { padding: 20px 24px 22px; }
+
+    .modal-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .modal-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .modal-divider-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--subtle);
+    }
+
+    .modal-pairing-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--subtle);
+      font-weight: 600;
+    }
+
+    .modal-content h3 {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.45rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.2;
+    }
+
+    .breakdown-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 22px;
+    }
+
+    .breakdown-item span {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .breakdown-item p {
+      font-size: 0.87rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .grid-3, .pricing-grid, .about-box { grid-template-columns: 1fr; }
+      .ab-grid { grid-template-columns: 1fr; }
+      .hero { padding: 68px 0 56px; }
+      section { padding: 64px 0; }
+      .brand-avatar { width: 48px; height: 48px; }
+      .brand-name { font-size: 1.2rem; }
+      .about-box { padding: 32px 24px; gap: 28px; }
+      .profile-wrap { width: 148px; height: 148px; }
+      .nav-links .nav-link-item { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 0 18px; }
+      .brand { gap: 12px; }
+      .brand-name { font-size: 1.08rem; }
+      .btn-sm { padding: 8px 14px; font-size: 0.84rem; }
+      .breakdown-list { grid-template-columns: 1fr; gap: 12px; }
+      .modal img { max-height: 34vh; }
+      .modal-content { padding: 16px 18px 18px; }
+      .modal-content h3 { font-size: 1.2rem; margin-bottom: 10px; padding-bottom: 10px; }
+      .breakdown-item p { font-size: 0.82rem; }
+      .back-to-top { right: 18px; bottom: 18px; width: 42px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-scroller">
+    <div class="container">
+      <!-- Navigation -->
+      <nav id="top">
+        <button type="button" class="scroll-trigger brand" data-scroll="about" title="About Mohammad Zamani">
+          <div class="brand-avatar" aria-label="About Mohammad Zamani">
+            <img id="nav-logo" class="active" src="https://lh3.googleusercontent.com/d/1dmvOjlPRgq3RfFvsP3p3aCl__-x_TV7g" alt="Injas Logo" referrerpolicy="no-referrer">
+            <img id="nav-portrait" class="portrait-img" src="https://lh3.googleusercontent.com/d/1r3F6-OZCatnLJSlX_TfdbuU6Uo8nEg4a" alt="Mohammad Zamani" referrerpolicy="no-referrer">
+          </div>
+          <span class="brand-name">Mohammad <span>Zamani</span></span>
+        </button>
+        <div class="nav-links">
+          <button type="button" class="scroll-trigger nav-link-item" data-scroll="work">Work</button>
+          <button type="button" class="scroll-trigger nav-link-item" data-scroll="ab-test">A/B Test</button>
+          <button type="button" class="scroll-trigger nav-link-item" data-scroll="about">About</button>
+          <button type="button" class="scroll-trigger nav-link-item" data-scroll="packages">Packages</button>
+          <button type="button" class="scroll-trigger btn-sm" data-scroll="contact">Hire Me</button>
+        </div>
+      </nav>
+
+      <!-- Hero -->
+      <header class="hero">
+        <span class="badge">YouTube Thumbnail Designer &amp; Visual Director</span>
+        <h1 id="floating-headline" aria-label="Visual Hooks That Earn the Click.">VISUAL HOOKS THAT EARN THE CLICK.</h1>
+        <p>I design high-CTR thumbnails across every niche—focused on documentary, tech, and business. No recycled templates, just viewer psychology, clear hooks, and mobile readability.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" data-scroll="work">View Portfolio</button>
+          <button type="button" class="btn btn-outline" data-scroll="packages">See Packages</button>
+        </div>
+      </header>
+
+      <!-- 3x3 Portfolio Grid -->
+      <section id="work" class="reveal">
+        <div class="section-header">
+          <h2>Selected Work</h2>
+          <p class="section-sub">Click any thumbnail to explore the title pairing, curiosity hook, and visual strategy.</p>
+        </div>
+        <div class="grid-3" id="portfolio-grid"></div>
+      </section>
+
+      <!-- Interactive A/B Testing -->
+      <section id="ab-test" class="reveal">
+        <div class="section-header">
+          <h2>A/B Testing: Two Angles, One Topic</h2>
+          <p class="section-sub">For a single video topic, we designed two distinct visual approaches to weigh the strengths and trade-offs of each—click a concept below to see which channel style it fits best.</p>
+        </div>
+
+        <div class="ab-grid">
+          <div class="ab-card" data-ab="a" tabindex="0" role="button" aria-pressed="false">
+            <div class="thumb-wrap">
+              <img src="https://lh3.googleusercontent.com/d/1iZfj_iDvbDb1ncyD0H-wmfg1Dl2KapIQ" alt="Concept A — Stylized Character" loading="lazy" referrerpolicy="no-referrer">
+            </div>
+            <div class="ab-content">
+              <div class="ab-top">
+                <span class="ab-label">Concept A — Stylized Character</span>
+                <span class="ab-pill">Click to Check Fit</span>
+              </div>
+              <div class="pros-cons">
+                <div><strong class="pro-label">Pros:</strong> High personality, emotional warmth, and strong storytelling appeal.</div>
+                <div><strong class="con-label">Cons:</strong> Fine facial details soften on small mobile screens and feel less formal.</div>
+              </div>
+              <div class="ab-fit-box">
+                <div class="ab-fit-inner">
+                  <div class="ab-fit-text">
+                    Best fit if you run an <strong>entertainment, storytelling, or commentary channel</strong> where personality and humor drive clicks.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ab-card" data-ab="b" tabindex="0" role="button" aria-pressed="false">
+            <div class="thumb-wrap">
+              <img src="https://lh3.googleusercontent.com/d/10BCs26ZyI0DiguX1NcwS_NkhmDSvyDIQ" alt="Concept B — Photorealistic Hook" loading="lazy" referrerpolicy="no-referrer">
+            </div>
+            <div class="ab-content">
+              <div class="ab-top">
+                <span class="ab-label">Concept B — Photorealistic Hook</span>
+                <span class="ab-pill">Click to Check Fit</span>
+              </div>
+              <div class="pros-cons">
+                <div><strong class="pro-label">Pros:</strong> Razor-sharp contrast, instant mobile clarity, and high documentary credibility.</div>
+                <div><strong class="con-label">Cons:</strong> More serious tone—relying on tension rather than character charm.</div>
+              </div>
+              <div class="ab-fit-box">
+                <div class="ab-fit-inner">
+                  <div class="ab-fit-text">
+                    Best fit if you run a <strong>tech, business, or documentary channel</strong> where authority, tension, and realism build trust.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section id="about" class="reveal">
+        <div class="about-box">
+          <div class="profile-wrap">
+            <img src="https://lh3.googleusercontent.com/d/1r3F6-OZCatnLJSlX_TfdbuU6Uo8nEg4a" alt="Mohammad Zamani" referrerpolicy="no-referrer">
+          </div>
+          <div class="about-text">
+            <h2>Beyond Templates</h2>
+            <p>I’m <strong>Mohammad Zamani</strong>. Holding a Bachelor’s degree in Graphic Design with 10 years of experience in imagery and visual arts, I’m currently studying Visual Effects (VFX) while actively working in filmmaking. I treat every thumbnail like a cinema poster—built to spark curiosity in under half a second.</p>
+          </div>
+          <ul class="pillars">
+            <li><strong>Mobile-First Scale</strong>Every design is scale-tested for small mobile feeds before delivery.</li>
+            <li><strong>3-Tone Color Discipline</strong>Strict palettes eliminate noise and make subjects pop.</li>
+            <li><strong>Custom 3D &amp; AI Direction</strong>Original visual metaphors you won’t find on stock sites.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Packages -->
+      <section id="packages" class="reveal">
+        <div class="section-header">
+          <h2>Packages</h2>
+          <p class="section-sub">Clear, flexible options built around how YouTube creators actually test and grow.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <div>
+              <div class="plan-name">Single Thumbnail</div>
+              <div class="plan-price">$25 <span>/ video</span></div>
+              <ul class="plan-features">
+                <li>1 custom high-CTR thumbnail</li>
+                <li>Matched to your video title to spark curiosity</li>
+                <li>Mobile feed scale-tested</li>
+                <li>24–48h delivery</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn-outline" data-scroll="contact">Get Started</button>
+          </div>
+
+          <div class="price-card featured">
+            <span class="featured-tag">3-Way YouTube Test</span>
+            <div>
+              <div class="plan-name">YouTube A/B/C Test Pack</div>
+              <div class="plan-price">$70 <span>/ video</span></div>
+              <ul class="plan-features">
+                <li>3 distinct visual concepts or camera angles for YouTube’s 3-way test</li>
+                <li>Contrast &amp; feed-standout check</li>
+                <li>Priority 24h delivery</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn-cyan" data-scroll="contact">Choose A/B/C Pack</button>
+          </div>
+
+          <div class="price-card">
+            <div>
+              <div class="plan-name">4-Video A/B Bundle</div>
+              <div class="plan-price">$140 <span>/ 4 videos (8 thumbnails)</span></div>
+              <ul class="plan-features">
+                <li>8 custom thumbnails — 2 distinct A/B concepts for every upload</li>
+                <li>A recognizable channel style that stays fresh across every video</li>
+                <li>Save $60 instantly vs. single-thumbnail pricing</li>
+              </ul>
+            </div>
+            <button type="button" class="btn btn-outline" data-scroll="contact">Claim 4-Video Bundle</button>
+          </div>
+        </div>
+
+        <p class="crypto-note">
+          <strong class="gold-label">Preferred Payment:</strong> Cryptocurrency (<strong>USDT</strong> — TRC20 / BEP20 / TON) for fast, borderless international transfers.
+        </p>
+      </section>
+
+      <!-- Footer / Contact -->
+      <footer id="contact" class="reveal">
+        <h2>Ready to Boost Your CTR?</h2>
+        <p>Send your video title or script idea—let’s build a thumbnail people can’t ignore.</p>
+        <div class="contact-links">
+          <a href="mailto:Zamani.7725@gmail.com" class="contact-chip">Email: Zamani.7725@gmail.com</a>
+          <a href="https://linkedin.com/in/mohammad-zamani-3d" target="_blank" rel="noopener noreferrer" class="contact-chip">LinkedIn: mohammad-zamani-3d</a>
+          <a href="tel:+989198147232" class="contact-chip">Phone: +98 919 814 72 32</a>
+        </div>
+        <div class="copyright">&copy; 2026 Mohammad Zamani. All rights reserved.</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Smart Back-to-Top Arrow -->
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
+
+  <!-- Compact Single-Screen Case Study Modal -->
+  <div class="modal-backdrop" id="modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <button type="button" class="modal-close" id="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-media">
+        <img id="m-img" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+      <div class="modal-content">
+        <div class="modal-meta-row">
+          <span class="modal-tag" id="m-tag"></span>
+          <span class="modal-divider-dot"></span>
+          <span class="modal-pairing-label">YouTube Title Pairing</span>
+        </div>
+        <h3 id="m-title"></h3>
+        <div class="breakdown-list">
+          <div class="breakdown-item">
+            <span>The Curiosity Hook</span>
+            <p id="m-hook"></p>
+          </div>
+          <div class="breakdown-item">
+            <span>Visual Strategy</span>
+            <p id="m-strategy"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scroller = document.getElementById('app-scroller');
+
+    /* 1. Header Logo / Portrait Crossfade */
+    (function initAvatarSwap() {
+      const logoImg = document.getElementById('nav-logo');
+      const portraitImg = document.getElementById('nav-portrait');
+      let showLogo = true;
+      setInterval(() => {
+        showLogo = !showLogo;
+        logoImg.classList.toggle('active', showLogo);
+        portraitImg.classList.toggle('active', !showLogo);
+      }, 3000);
+    })();
+
+    /* 2. Floating Headline */
+    (function initFloatingHeadline() {
+      const h1 = document.getElementById('floating-headline');
+      const rawText = h1.textContent.trim();
+      const words = rawText.split(' ');
+      h1.innerHTML = '';
+
+      const isSmallScreen = () => window.innerWidth < 640;
+      const items = [];
+
+      words.forEach(word => {
+        const wordSpan = document.createElement('span');
+        wordSpan.className = 'word';
+        for (const letter of word) {
+          const el = document.createElement('span');
+          el.className = 'char';
+          el.textContent = letter;
+          wordSpan.appendChild(el);
+
+          const scale = isSmallScreen() ? 0.52 : 1;
+          items.push({
+            el,
+            baseX: (Math.random() - 0.5) * 145 * scale,
+            baseY: (Math.random() - 0.5) * 96 * scale,
+            baseRot: (Math.random() - 0.5) * 44,
+            ampX: (8 + Math.random() * 14) * scale,
+            ampY: (10 + Math.random() * 16) * scale,
+            ampRot: 4 + Math.random() * 6,
+            speedX: 0.0007 + Math.random() * 0.0006,
+            speedY: 0.0008 + Math.random() * 0.0007,
+            speedRot: 0.0006 + Math.random() * 0.0005,
+            phaseX: Math.random() * Math.PI * 2,
+            phaseY: Math.random() * Math.PI * 2,
+            phaseRot: Math.random() * Math.PI * 2,
+            curX: 0,
+            curY: 0,
+            curRot: 0,
+            curOp: 0.72
+          });
+        }
+        h1.appendChild(wordSpan);
+      });
+
+      items.forEach(item => {
+        item.curX = item.baseX;
+        item.curY = item.baseY;
+        item.curRot = item.baseRot;
+      });
+
+      let isAssembled = false;
+      let lastTouchTime = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        if (Date.now() - lastTouchTime < 800) return;
+        const rect = h1.getBoundingClientRect();
+        const padX = 16;
+        const padY = 12;
+        isAssembled =
+          e.clientX >= rect.left - padX &&
+          e.clientX <= rect.right + padX &&
+          e.clientY >= rect.top - padY &&
+          e.clientY <= rect.bottom + padY;
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        isAssembled = false;
+      });
+
+      window.addEventListener('touchstart', () => {
+        lastTouchTime = Date.now();
+        isAssembled = true;
+      }, { passive: true });
+
+      const releaseTouch = () => {
+        lastTouchTime = Date.now();
+        isAssembled = false;
+      };
+      window.addEventListener('touchend', releaseTouch, { passive: true });
+      window.addEventListener('touchcancel', releaseTouch, { passive: true });
+
+      function animate(t) {
+        const ease = isAssembled ? 0.14 : 0.055;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const targetX = isAssembled ? 0 : it.baseX + Math.sin(t * it.speedX + it.phaseX) * it.ampX;
+          const targetY = isAssembled ? 0 : it.baseY + Math.cos(t * it.speedY + it.phaseY) * it.ampY;
+          const targetRot = isAssembled ? 0 : it.baseRot + Math.sin(t * it.speedRot + it.phaseRot) * it.ampRot;
+          const targetOp = isAssembled ? 1 : 0.76;
+
+          it.curX += (targetX - it.curX) * ease;
+          it.curY += (targetY - it.curY) * ease;
+          it.curRot += (targetRot - it.curRot) * ease;
+          it.curOp += (targetOp - it.curOp) * ease;
+
+          it.el.style.transform = `translate3d(${it.curX.toFixed(2)}px, ${it.curY.toFixed(2)}px, 0) rotate(${it.curRot.toFixed(2)}deg)`;
+          it.el.style.opacity = it.curOp.toFixed(3);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+
+    /* 3. Portfolio Data & 3x3 Grid */
+    const projects = [
+      {
+        img: "https://lh3.googleusercontent.com/d/1ZWXvc25L00zavMKEtQ3E3Qva7D5KdtF5",
+        tag: "Tech & AI",
+        title: "How Nvidia Built an Unbreakable AI Monopoly",
+        hook: "Jensen Huang’s recognizable face paired with a glowing Nvidia iris signals unstoppable momentum—leaving viewers wondering how far his dominance goes.",
+        strategy: "Tight close-up with emerald rim lighting and subtle text tucked behind the ear for 3D depth and instant mobile clarity."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1fJ25j4NpCyqHXYinmuhP2yf4Sl2km3VH",
+        tag: "Finance",
+        title: "How $4 Billion Vanished Without a Trace",
+        hook: "Burned classified files, a bold $4B stamp, and a silhouette opening into an endless, irreversible ocean create immediate financial-crime tension.",
+        strategy: "Forensic collage guiding the eye from the red $4B stamp into the dark vault void, anchored by high-contrast typography."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1_vfx8LfbdfJtoS3sSDq3B2Evs5NMKHkb",
+        tag: "Big Tech",
+        title: "Apple’s Biggest Threat Isn’t What You Think",
+        hook: "A 3D Apple emblem detaching from the device creates instant tension around an untouchable tech empire facing disruption.",
+        strategy: "Minimalist 50/50 split on pure black with electric-blue edge lighting that stays crisp on both light and dark mobile feeds."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/11sqPMHYGAZw7Y_f3nFWP6XIym_Xxl5Rk",
+        tag: "Business",
+        title: "Why 90% of Funded Startups Quietly Collapse",
+        hook: "A white ceramic unicorn—the symbol of startup ambition—caught in a crimson bear trap tells the story in half a second.",
+        strategy: "Pitch-black void maximizes subject separation, with red reflections tying trap and unicorn together at small mobile sizes."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1z7_HyLV4bkMwJ2EGPJpkv5545SfjJkhu",
+        tag: "Future of Work",
+        title: "Inside the Rise of One-Person AI Companies",
+        hook: "An oversized emerald '0' beside an empty chair facing glowing code delivers the human-replacement paradox instantly.",
+        strategy: "Clean three-tier typographic hierarchy balanced against the dark chair silhouette with zero visual clutter."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1E1cBPv_T69sDx2aVKWMnT65ODC3BsGhm",
+        tag: "Consumer",
+        title: "The $18 Secret Luxury Brands Hide From You",
+        hook: "A designer handbag split into luxury leather and raw hide—paired with a red 'COST: $18' tag—triggers instant disbelief.",
+        strategy: "Warm studio lighting locks focus on the split seam and price tag, contrasting gold prestige against harsh reality."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/10BCs26ZyI0DiguX1NcwS_NkhmDSvyDIQ",
+        tag: "Hardware",
+        title: "What Comes After the Smartphone Era?",
+        hook: "Stamping a 2027 expiration date next to a shattered iPhone sparks immediate urgency about what replaces it next.",
+        strategy: "Diagonal phone tilt adds visual tension against locked left typography, while crimson glass reflections highlight the fracture."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1irD7ADnuqapLso46UqU-mLSiCgQnTSYO",
+        tag: "Investigation",
+        title: "What AI Labs Refuse to Tell the Public",
+        hook: "Splitting a digital human into clean wireframe and molten demon directly challenges the polished promises of AI companies.",
+        strategy: "Cyan-and-ember color contrast paired with a forward-lunging hand that breaks the plane to lock viewer focus."
+      },
+      {
+        img: "https://lh3.googleusercontent.com/d/1_MPWmvhRAq57Y22l3ZwUngaznKrXLLTI",
+        tag: "History",
+        title: "The Hidden Flaw That Destroyed an Empire",
+        hook: "Glowing magma cracking through a classical marble bust instantly shows that collapse began from within.",
+        strategy: "Dark negative space on the left frames chiseled 3D typography while the glowing fissure draws the eye on mobile."
+      }
+    ];
+
+    const grid = document.getElementById('portfolio-grid');
+    const modal = document.getElementById('modal');
+    const modalClose = document.getElementById('modal-close');
+
+    projects.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('role', 'button');
+      card.innerHTML = `
+        <div class="thumb-wrap"><img src="${p.img}" alt="${p.title}" loading="lazy" referrerpolicy="no-referrer"></div>
+        <div class="card-body">
+          <div class="card-title">${p.title}</div>
+          <div class="card-footer-meta">
+            <span class="card-tag">${p.tag}</span>
+            <span class="card-hint">Breakdown &rarr;</span>
+          </div>
+        </div>
+      `;
+
+      const openProject = () => {
+        document.getElementById('m-img').src = p.img;
+        document.getElementById('m-img').alt = p.title;
+        document.getElementById('m-tag').textContent = p.tag;
+        document.getElementById('m-title').textContent = p.title;
+        document.getElementById('m-hook').textContent = p.hook;
+        document.getElementById('m-strategy').textContent = p.strategy;
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+      };
+
+      card.addEventListener('click', openProject);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openProject();
+        }
+      });
+
+      grid.appendChild(card);
+    });
+
+    function closeModal() {
+      modal.classList.remove('active');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    /* 4. Interactive A/B Testing Cards */
+    const abCards = document.querySelectorAll('.ab-card');
+    abCards.forEach(card => {
+      const toggleCard = () => {
+        const isAlreadySelected = card.classList.contains('selected');
+        abCards.forEach(c => {
+          c.classList.remove('selected');
+          c.setAttribute('aria-pressed', 'false');
+          c.querySelector('.ab-pill').textContent = 'Click to Check Fit';
+        });
+        if (!isAlreadySelected) {
+          card.classList.add('selected');
+          card.setAttribute('aria-pressed', 'true');
+          card.querySelector('.ab-pill').textContent = 'Channel Fit Shown';
+        }
+      };
+
+      card.addEventListener('click', toggleCard);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleCard();
+        }
+      });
+    });
+
+    /* 5. Smooth Scroll Reveal (Bound to #app-scroller) */
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { root: scroller, threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    /* 6. Contact Options Smooth Cyan Glow */
+    const contactFooter = document.getElementById('contact');
+    const contactChips = document.querySelectorAll('.contact-chip');
+    let glowTimers = [];
+
+    function triggerContactGlow() {
+      glowTimers.forEach(id => clearTimeout(id));
+      glowTimers = [];
+
+      contactChips.forEach((chip, idx) => {
+        chip.classList.remove('glow-pulse');
+        void chip.offsetWidth;
+        const timer = setTimeout(() => {
+          chip.classList.add('glow-pulse', 'glow-ambient');
+        }, idx * 180);
+        glowTimers.push(timer);
+      });
+    }
+
+    const contactObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          triggerContactGlow();
+        } else {
+          contactChips.forEach(c => c.classList.remove('glow-pulse', 'glow-ambient'));
+        }
+      });
+    }, { root: scroller, threshold: 0.25 });
+
+    contactObserver.observe(contactFooter);
+
+    /* 7. Clamped JS Smooth Scroll (Strictly Inside #app-scroller, Zero Ancestor Shift) */
+    let activeScrollAnim = null;
+
+    function smoothScrollToY(targetY) {
+      if (activeScrollAnim) {
+        cancelAnimationFrame(activeScrollAnim);
+        activeScrollAnim = null;
+      }
+
+      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const destination = Math.max(0, Math.min(targetY, maxScroll));
+      const start = scroller.scrollTop;
+      const distance = destination - start;
+      if (Math.abs(distance) < 2) return;
+
+      const duration = 620;
+      let startTime = null;
+
+      function step(now) {
+        if (!startTime) startTime = now;
+        const progress = Math.min((now - startTime) / duration, 1);
+        const ease = progress < 0.5
+          ? 4 * progress * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+        scroller.scrollTop = start + distance * ease;
+
+        if (progress < 1) {
+          activeScrollAnim = requestAnimationFrame(step);
+        } else {
+          activeScrollAnim = null;
+        }
+      }
+
+      activeScrollAnim = requestAnimationFrame(step);
+    }
+
+    document.querySelectorAll('[data-scroll]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        btn.blur();
+        const targetId = btn.getAttribute('data-scroll');
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+
+        const scrollerRect = scroller.getBoundingClientRect();
+        const targetRect = targetEl.getBoundingClientRect();
+        const targetY = scroller.scrollTop + (targetRect.top - scrollerRect.top);
+
+        smoothScrollToY(targetY);
+
+        if (targetId === 'contact') {
+          setTimeout(triggerContactGlow, 450);
+        }
+      });
+    });
+
+    /* 8. Smart Back-to-Top Button */
+    (function initBackToTop() {
+      const btn = document.getElementById('back-to-top');
+      let mouseX = -1;
+      let mouseKnown = false;
+      let lastTouch = 0;
+      let touchHideTimer = null;
+
+      function updateVisibility() {
+        const scrolledDown = scroller.scrollTop > 320;
+        if (!scrolledDown) {
+          btn.classList.remove('visible');
+          return;
+        }
+        if (Date.now() - lastTouch < 1000) return;
+
+        const onRightSide = mouseKnown && mouseX >= window.innerWidth * 0.5;
+        btn.classList.toggle('visible', onRightSide);
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        if (Date.now() - lastTouch < 1000) return;
+        mouseX = e.clientX;
+        mouseKnown = true;
+        updateVisibility();
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        mouseKnown = false;
+        btn.classList.remove('visible');
+      });
+
+      scroller.addEventListener('scroll', updateVisibility, { passive: true });
+
+      window.addEventListener('touchstart', (e) => {
+        lastTouch = Date.now();
+        if (!e.touches.length) return;
+        const t = e.touches[0];
+        const scrolledDown = scroller.scrollTop > 320;
+        const onRightSide = t.clientX >= window.innerWidth * 0.5;
+
+        if (scrolledDown && onRightSide) {
+          btn.classList.add('visible');
+          clearTimeout(touchHideTimer);
+          touchHideTimer = setTimeout(() => {
+            btn.classList.remove('visible');
+          }, 3000);
+        }
+      }, { passive: true });
+
+      btn.addEventListener('click', () => {
+        btn.blur();
+        smoothScrollToY(0);
+        btn.classList.remove('visible');
+      });
+    })();
+  </script>
+</body>
+</html>
