@@ -371,15 +371,22 @@
 }
   </script>
 
-  <!-- Detect iframe embed early to switch scrolling mode cleanly -->
+  <!-- Detect iframe / Google Sites embed early to hard-lock viewport scrolling -->
   <script>
-    try {
-      if (window.self !== window.top) {
+    (function detectEmbedMode() {
+      try {
+        var inFrame = window.self !== window.top;
+        var host = (window.location && window.location.hostname) || '';
+        var ref = document.referrer || '';
+        var isGoogleSites = /googleusercontent\.com|sites\.google\.com|gstatic\.com/i.test(host) ||
+                            /sites\.google\.com|googleusercontent\.com/i.test(ref);
+        if (inFrame || isGoogleSites) {
+          document.documentElement.classList.add('is-embedded');
+        }
+      } catch (e) {
         document.documentElement.classList.add('is-embedded');
       }
-    } catch (e) {
-      document.documentElement.classList.add('is-embedded');
-    }
+    })();
   </script>
 
   <style>
@@ -449,7 +456,11 @@
       min-height: 100vh;
     }
 
-    /* Embedded iframe Mode (Google Sites compatibility) */
+    /* Embedded iframe Mode (Hard-locked viewport for Google Sites — zero ancestor shift) */
+    html.is-embedded {
+      scroll-behavior: auto !important;
+    }
+
     html.is-embedded,
     html.is-embedded body {
       position: fixed;
@@ -458,6 +469,8 @@
       height: 100%;
       overflow: hidden;
       overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      touch-action: none;
     }
 
     html.is-embedded #app-scroller {
@@ -468,9 +481,21 @@
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      touch-action: pan-y;
       scrollbar-width: thin;
       scrollbar-color: #26262B var(--bg);
       -webkit-overflow-scrolling: touch;
+    }
+
+    /* Reset native button styles for in-page scroll triggers (prevents Google Sites #anchor jump) */
+    .scroll-trigger {
+      appearance: none;
+      -webkit-appearance: none;
+      background: none;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -490,9 +515,12 @@
       top: 12px;
       background: var(--accent);
       color: #fff;
+      border: none;
       padding: 10px 16px;
       border-radius: 8px;
+      font-family: inherit;
       font-weight: 600;
+      cursor: pointer;
       z-index: 2000;
       text-decoration: none;
     }
@@ -1848,27 +1876,27 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
-  <a href="#work" class="skip-link">Skip to Portfolio</a>
+  <button type="button" class="skip-link" data-scroll="work">Skip to Portfolio</button>
 
   <div id="app-scroller">
     <div class="container">
       <!-- Glassmorphic Navigation -->
       <div class="nav-shell" id="top">
         <nav aria-label="Primary Navigation">
-          <a href="#about" class="brand" data-scroll="about" title="About Mohammad Zamani">
+          <button type="button" class="scroll-trigger brand" data-scroll="about" title="About Mohammad Zamani">
             <div class="brand-avatar" aria-hidden="true">
               <img id="nav-logo" class="active" src="https://lh3.googleusercontent.com/d/1dmvOjlPRgq3RfFvsP3p3aCl__-x_TV7g" alt="Injas Logo" width="52" height="52" referrerpolicy="no-referrer">
               <img id="nav-portrait" class="portrait-img" src="https://lh3.googleusercontent.com/d/1r3F6-OZCatnLJSlX_TfdbuU6Uo8nEg4a" alt="Mohammad Zamani Portrait" width="52" height="52" referrerpolicy="no-referrer">
             </div>
             <span class="brand-name">Mohammad <span>Zamani</span></span>
-          </a>
+          </button>
           <div class="nav-links">
-            <a href="#work" class="nav-link-item" data-scroll="work">Work</a>
-            <a href="#ab-test" class="nav-link-item" data-scroll="ab-test">A/B Test</a>
-            <a href="#about" class="nav-link-item" data-scroll="about">About</a>
-            <a href="#packages" class="nav-link-item" data-scroll="packages">Packages</a>
-            <a href="#faq" class="nav-link-item" data-scroll="faq" data-open-faq="true">FAQ</a>
-            <a href="#contact" class="btn-sm" data-scroll="contact">Hire Me</a>
+            <button type="button" class="scroll-trigger nav-link-item" data-scroll="work">Work</button>
+            <button type="button" class="scroll-trigger nav-link-item" data-scroll="ab-test">A/B Test</button>
+            <button type="button" class="scroll-trigger nav-link-item" data-scroll="about">About</button>
+            <button type="button" class="scroll-trigger nav-link-item" data-scroll="packages">Packages</button>
+            <button type="button" class="scroll-trigger nav-link-item" data-scroll="faq" data-open-faq="true">FAQ</button>
+            <button type="button" class="scroll-trigger btn-sm" data-scroll="contact">Hire Me</button>
           </div>
         </nav>
       </div>
@@ -1880,8 +1908,8 @@
           <h1 id="floating-headline" aria-label="YouTube Thumbnails That Earn the Click.">YOUTUBE THUMBNAILS THAT EARN THE CLICK.</h1>
           <p>I design custom, high-CTR YouTube thumbnails across every niche—focused on documentary, tech, finance, and business. No recycled templates, just viewer psychology, Photoshop craft, clear visual hooks, and instant mobile readability.</p>
           <div class="hero-actions">
-            <a href="#work" class="btn btn-primary" data-scroll="work">View Portfolio</a>
-            <a href="#packages" class="btn btn-outline" data-scroll="packages">See Packages</a>
+            <button type="button" class="btn btn-primary" data-scroll="work">View Portfolio</button>
+            <button type="button" class="btn btn-outline" data-scroll="packages">See Packages</button>
           </div>
         </header>
 
@@ -2105,7 +2133,7 @@
                   <li>24–48h delivery</li>
                 </ul>
               </div>
-              <a href="#contact" class="btn btn-outline" data-scroll="contact">Get Started</a>
+              <button type="button" class="btn btn-outline" data-scroll="contact">Get Started</button>
             </div>
 
             <div class="price-card featured">
@@ -2119,7 +2147,7 @@
                   <li>Priority 24h delivery</li>
                 </ul>
               </div>
-              <a href="#contact" class="btn btn-cyan" data-scroll="contact">Choose A/B/C Pack</a>
+              <button type="button" class="btn btn-cyan" data-scroll="contact">Choose A/B/C Pack</button>
             </div>
 
             <div class="price-card">
@@ -2132,7 +2160,7 @@
                   <li>Save $60 instantly vs. single-thumbnail pricing</li>
                 </ul>
               </div>
-              <a href="#contact" class="btn btn-outline" data-scroll="contact">Claim 4-Video Bundle</a>
+              <button type="button" class="btn btn-outline" data-scroll="contact">Claim 4-Video Bundle</button>
             </div>
           </div>
 
@@ -2337,8 +2365,34 @@
   </div>
 
   <script>
+    (function ensureEmbedFlag() {
+      try {
+        const inFrame = window.self !== window.top;
+        const host = (window.location && window.location.hostname) || '';
+        const ref = document.referrer || '';
+        const isGoogleSites = /googleusercontent\.com|sites\.google\.com|gstatic\.com/i.test(host) ||
+                            /sites\.google\.com|googleusercontent\.com/i.test(ref);
+        if (inFrame || isGoogleSites) {
+          document.documentElement.classList.add('is-embedded');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('is-embedded');
+      }
+    })();
+
     const isEmbedded = document.documentElement.classList.contains('is-embedded');
     const scroller = document.getElementById('app-scroller');
+
+    /* Prevent wheel scroll chaining into Google Sites outer wrapper at top/bottom bounds */
+    if (isEmbedded && scroller) {
+      scroller.addEventListener('wheel', (e) => {
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    }
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!prefersReducedMotion) {
@@ -2645,7 +2699,12 @@
       faqToggleLabel.textContent = shouldOpen ? 'Hide FAQ' : 'View FAQ';
     }
 
-    faqToggle.addEventListener('click', () => {
+    if (isEmbedded) {
+      faqToggle.addEventListener('mousedown', (e) => e.preventDefault());
+    }
+    faqToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      faqToggle.blur();
       const willOpen = !faqShell.classList.contains('is-open');
       setFaqDrawerOpen(willOpen);
     });
@@ -2912,22 +2971,21 @@
     }
 
     document.querySelectorAll('[data-scroll]').forEach(btn => {
+      if (isEmbedded) {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+        });
+      }
       btn.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         btn.blur();
         const targetId = btn.getAttribute('data-scroll');
         const targetEl = document.getElementById(targetId);
         if (!targetEl) return;
 
         const navOffset = 18;
-        let targetY = 0;
-        if (isEmbedded) {
-          const scrollerRect = scroller.getBoundingClientRect();
-          const targetRect = targetEl.getBoundingClientRect();
-          targetY = scroller.scrollTop + (targetRect.top - scrollerRect.top) - navOffset;
-        } else {
-          targetY = window.scrollY + targetEl.getBoundingClientRect().top - navOffset;
-        }
+        const targetY = Math.max(0, getLayoutTop(targetEl) - navOffset);
 
         smoothScrollToY(targetY);
 
