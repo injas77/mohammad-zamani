@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://injas77.github.io/mohammad-zamani/sitemap.xml
