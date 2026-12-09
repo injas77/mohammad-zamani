@@ -95,7 +95,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; background-color: var(--bg); scrollbar-width: thin; scrollbar-color: #26262B var(--bg); }
+    html { scroll-behavior: auto; background-color: var(--bg); scrollbar-width: thin; scrollbar-color: #26262B var(--bg); }
     body {
       min-height: 100%;
       overflow-x: hidden;
@@ -390,8 +390,6 @@
       box-shadow: var(--glass-highlight), 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 20px rgba(166, 0, 40, 0.18);
       outline: none;
     }
-    .rd-card.viewed { opacity: 0.68; }
-    .rd-card.viewed:hover, .rd-card.viewed:focus-visible { opacity: 1; }
 
     .rd-thumb {
       position: relative;
@@ -414,10 +412,12 @@
       animation-delay: var(--fade-delay, 0s);
       animation-fill-mode: backwards;
     }
-    .redesign-grid.is-offscreen .rd-thumb img.rd-after-img {
+    .redesign-grid.is-offscreen .rd-thumb img.rd-after-img,
+    .redesign-grid.is-offscreen .rd-thumb .rd-tag-pill.is-after {
       animation-play-state: paused;
     }
-    .rd-card:hover .rd-thumb img.rd-after-img {
+    .rd-card:hover .rd-thumb img.rd-after-img,
+    .rd-card:hover .rd-thumb .rd-tag-pill.is-after {
       animation-play-state: paused;
       opacity: 1;
     }
@@ -426,16 +426,31 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      z-index: 2;
+      min-width: 60px;
+      text-align: center;
       font-size: 0.62rem;
       font-weight: 700;
       letter-spacing: 0.7px;
       text-transform: uppercase;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(9, 9, 11, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #E4E4E7;
+      pointer-events: none;
+    }
+    .rd-tag-pill.is-before {
+      z-index: 2;
+      background: rgba(16, 12, 8, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+    }
+    .rd-tag-pill.is-after {
+      z-index: 3;
+      background: rgba(9, 13, 12, 0.94);
+      border: 1px solid rgba(34, 197, 94, 0.42);
+      color: #ECFDF5;
+      opacity: 1;
+      animation: afterFirstPeek 9s ease-in-out infinite;
+      animation-delay: var(--fade-delay, 0s);
+      animation-fill-mode: backwards;
     }
     .rd-hover-cue {
       position: absolute;
@@ -485,34 +500,44 @@
       text-overflow: ellipsis;
     }
 
-    /* Box 2: Concept Works (2 Compact Cards Initially + Smooth Show More for All 9) */
+    /* Box 2: Concept Works (3D Roll Default -> Show More Expands Smooth Full Grid) */
+    .concept-stage-shell {
+      position: relative;
+      overflow: hidden;
+      padding: 6px 2px 8px;
+      margin: -6px -2px -8px;
+      transition: height 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .concept-stage-shell.is-animating { will-change: height; }
+
+    .concept-view-roll,
+    .concept-view-grid {
+      display: none;
+    }
+    .concept-view-roll.is-active,
+    .concept-view-grid.is-active {
+      display: block;
+    }
+    .concept-view-roll.is-entering {
+      animation: conceptRollEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes conceptRollEnter {
+      from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .concept-view-roll.is-leaving {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0) scale(0.97);
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+
+    /* Full Expanded Grid (Revealed only on Show More) */
     .concept-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      max-width: 620px;
-      margin: 0 auto;
-    }
-    .concept-grid.is-expanded {
-      max-width: 100%;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
-    }
-    .thumb-wrap img.concept-fade-layer {
-      position: absolute;
-      inset: 0;
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.72s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 1;
     }
-    .thumb-wrap img.concept-fade-layer.is-showing { opacity: 1; }
-    .card-body { transition: opacity 0.34s ease; }
-    .card.is-text-fading .card-body { opacity: 0.12; }
-
     .card {
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.055) 0%, rgba(18, 18, 24, 0.26) 100%);
       border: 1px solid var(--glass-border);
@@ -522,18 +547,169 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.3s ease, opacity 0.38s ease, background 0.26s ease;
+      transform-origin: center top;
+      opacity: 0;
+      transform: translate3d(0, 20px, 0) scale(0.95);
+      transition:
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
+        border-color 0.26s ease,
+        box-shadow 0.3s ease,
+        background 0.26s ease;
     }
-    .card.is-extra {
-      display: none;
+    .concept-grid.is-revealed .card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
     }
-    .concept-grid.is-expanded .card.is-extra {
+    .concept-grid.is-revealed .card.viewed { opacity: 0.58; }
+    .concept-grid.is-revealed .card:hover,
+    .concept-grid.is-revealed .card:focus-visible {
+      opacity: 1;
+      transform: translateY(-4px);
+    }
+    .concept-grid.is-closing .card {
+      pointer-events: none;
+      opacity: 0 !important;
+      transform: translate3d(0, 12px, 0) scale(0.94) !important;
+      transition:
+        opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1) var(--close-stagger, 0ms),
+        transform 0.24s cubic-bezier(0.4, 0, 0.2, 1) var(--close-stagger, 0ms);
+    }
+
+    /* Concept Works — Default 3D Rolling Carousel */
+    .concept-roll-stage {
+      position: relative;
+      width: 100%;
+      padding: 8px 0 4px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      overflow: hidden;
+    }
+    .concept-roll-track {
+      position: relative;
+      width: 100%;
+      height: 332px;
+    }
+    .cr-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(410px, 52vw);
+      background: linear-gradient(155deg, rgba(28, 28, 36, 0.94) 0%, rgba(14, 14, 20, 0.97) 100%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 18px 42px rgba(0, 0, 0, 0.5);
+      border-radius: 16px;
+      overflow: hidden;
       display: flex;
-      animation: cardFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      flex-direction: column;
+      cursor: pointer;
+      pointer-events: auto;
+      transition:
+        transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.42s ease,
+        border-color 0.32s ease,
+        box-shadow 0.42s ease;
     }
-    @keyframes cardFadeIn {
-      from { opacity: 0; transform: translateY(12px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    .cr-card[data-pos="center"] {
+      transform: translate3d(-50%, -50%, 0) perspective(1150px) rotateY(0deg) scale(1);
+      z-index: 6;
+      opacity: 1;
+      border-color: rgba(196, 0, 48, 0.55);
+      box-shadow: var(--glass-highlight), 0 24px 56px rgba(0, 0, 0, 0.68), 0 0 28px rgba(166, 0, 40, 0.2);
+    }
+    .cr-card[data-pos="center"]:hover {
+      border-color: rgba(196, 0, 48, 0.85);
+      transform: translate3d(-50%, calc(-50% - 3px), 0) perspective(1150px) rotateY(0deg) scale(1.012);
+    }
+    .cr-card[data-pos="left"] {
+      transform: translate3d(calc(-50% - 320px), -50%, 0) perspective(1150px) rotateY(22deg) scale(0.82);
+      z-index: 3;
+      opacity: 0.62;
+    }
+    .cr-card[data-pos="right"] {
+      transform: translate3d(calc(-50% + 320px), -50%, 0) perspective(1150px) rotateY(-22deg) scale(0.82);
+      z-index: 3;
+      opacity: 0.62;
+    }
+    .cr-card[data-pos="left"]:hover {
+      opacity: 0.92;
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translate3d(calc(-50% - 326px), -50%, 0) perspective(1150px) rotateY(17deg) scale(0.85);
+    }
+    .cr-card[data-pos="right"]:hover {
+      opacity: 0.92;
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translate3d(calc(-50% + 326px), -50%, 0) perspective(1150px) rotateY(-17deg) scale(0.85);
+    }
+    .cr-card[data-pos="far-left"] {
+      transform: translate3d(calc(-50% - 470px), -50%, 0) perspective(1150px) rotateY(32deg) scale(0.66);
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cr-card[data-pos="far-right"] {
+      transform: translate3d(calc(-50% + 470px), -50%, 0) perspective(1150px) rotateY(-32deg) scale(0.66);
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cr-card[data-pos="hidden"] {
+      transform: translate3d(-50%, -50%, 0) scale(0.6);
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cr-card:not([data-pos="center"]) * { pointer-events: none; }
+    .cr-card[data-pos="center"] .card-hint { opacity: 1; transform: translateX(0); }
+
+    .concept-roll-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .cr-arrow-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: var(--glass-highlight);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    }
+    .cr-arrow-btn:hover {
+      background: rgba(166, 0, 40, 0.45);
+      border-color: rgba(196, 0, 48, 0.7);
+      transform: scale(1.06);
+    }
+    .cr-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .cr-dot {
+      appearance: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      padding: 0;
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.26s ease, border-color 0.26s ease;
+    }
+    .cr-dot.is-active {
+      width: 24px;
+      background: var(--accent-hover);
+      border-color: rgba(255, 255, 255, 0.28);
     }
 
     .card:hover, .card:focus-visible {
@@ -567,8 +743,7 @@
       pointer-events: none;
       transition: opacity 0.32s ease, transform 0.32s ease;
     }
-    .card.viewed .viewed-badge,
-    .rd-card.viewed .viewed-badge { opacity: 1; transform: translateY(0); }
+    .card.viewed .viewed-badge { opacity: 1; transform: translateY(0); }
 
     .thumb-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
     .thumb-wrap img {
@@ -1538,7 +1713,11 @@
       .price-card[data-pos="right"] { transform: translate3d(calc(-50% + 215px), -50%, 0) perspective(1100px) rotateY(-24deg) scale(0.8); }
       .redesign-analysis { grid-template-columns: 1fr; }
       .redesign-grid { grid-template-columns: repeat(2, 1fr); }
-      .concept-grid.is-expanded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .concept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .concept-roll-track { height: 294px; }
+      .cr-card { width: min(340px, 64vw); }
+      .cr-card[data-pos="left"] { transform: translate3d(calc(-50% - 235px), -50%, 0) perspective(1100px) rotateY(24deg) scale(0.8); }
+      .cr-card[data-pos="right"] { transform: translate3d(calc(-50% + 235px), -50%, 0) perspective(1100px) rotateY(-24deg) scale(0.8); }
       .hero { padding: 44px 0 54px; }
       section { padding: 52px 0; }
       .brand-avatar { width: 46px; height: 46px; }
@@ -1558,16 +1737,22 @@
       .work-box { padding: 16px 14px 18px; border-radius: 18px; }
       .work-box-head { margin-bottom: 14px; padding-bottom: 12px; gap: 10px; }
       .redesign-grid { gap: 10px; }
-      .concept-grid, .concept-grid.is-expanded {
+      .concept-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
-        max-width: 100%;
       }
       .card { border-radius: 12px; }
       .card-body { padding: 8px 9px 9px; gap: 4px; }
       .card-title { font-size: 0.72rem; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       .card-tag { font-size: 0.58rem; letter-spacing: 0.6px; }
       .card-hint { display: none; }
+      .concept-roll-track { height: 242px; }
+      .cr-card { width: min(268px, 72vw); border-radius: 13px; }
+      .cr-card[data-pos="left"] { transform: translate3d(calc(-50% - 43vw), -50%, 0) perspective(1000px) rotateY(26deg) scale(0.76); opacity: 0.56; }
+      .cr-card[data-pos="right"] { transform: translate3d(calc(-50% + 43vw), -50%, 0) perspective(1000px) rotateY(-26deg) scale(0.76); opacity: 0.56; }
+      .cr-card[data-pos="far-left"] { transform: translate3d(calc(-50% - 75vw), -50%, 0) perspective(1000px) rotateY(32deg) scale(0.62); }
+      .cr-card[data-pos="far-right"] { transform: translate3d(calc(-50% + 75vw), -50%, 0) perspective(1000px) rotateY(-32deg) scale(0.62); }
+      .cr-arrow-btn { width: 30px; height: 30px; }
       .show-more-wrap { margin-top: 14px; }
       .btn-show-more { padding: 9px 18px; font-size: 0.78rem; }
       .rd-meta { padding: 8px 9px 9px; }
@@ -1642,7 +1827,7 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
       .scroll-section { opacity: 1 !important; transform: none !important; filter: none !important; pointer-events: auto !important; }
-      .rd-thumb img.rd-after-img { animation: none !important; opacity: 1 !important; }
+      .rd-thumb img.rd-after-img, .rd-thumb .rd-tag-pill.is-after { animation: none !important; opacity: 1 !important; }
     }
   </style>
 </head>
@@ -1708,8 +1893,8 @@
                   <div class="rd-thumb">
                     <img src="https://lh3.googleusercontent.com/d/1X_IwdL2F-fuh_TJZ83IxUFWHTJP1Hy43=w720" alt="Daniel Dalen original YouTube thumbnail before redesign" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                     <img class="rd-after-img" style="--fade-delay: 0s;" src="https://lh3.googleusercontent.com/d/1bcAClMYv9ye-Kh5_9FWszjqA0jAk5IFz=w720" alt="Daniel Dalen redesigned YouTube thumbnail by Mohammad Zamani" width="320" height="180" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
-                    <span class="rd-tag-pill">After</span>
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                    <span class="rd-tag-pill is-before" aria-hidden="true">Before</span>
+                    <span class="rd-tag-pill is-after" style="--fade-delay: 0s;">After</span>
                     <span class="rd-hover-cue" aria-hidden="true">Click to see Before &rarr;</span>
                   </div>
                   <div class="rd-meta">
@@ -1722,8 +1907,8 @@
                   <div class="rd-thumb">
                     <img src="https://lh3.googleusercontent.com/d/13bR95FcMnPyUAjZLLS9Bq5O8MXqAcRfN=w720" alt="agusbirch-mkt original YouTube thumbnail before redesign" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                     <img class="rd-after-img" style="--fade-delay: 1.4s;" src="https://lh3.googleusercontent.com/d/1QyoLxjGx5Y59x6B7mXfYkK3JFW8_uxX6=w720" alt="agusbirch-mkt redesigned YouTube thumbnail by Mohammad Zamani" width="320" height="180" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
-                    <span class="rd-tag-pill">After</span>
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                    <span class="rd-tag-pill is-before" aria-hidden="true">Before</span>
+                    <span class="rd-tag-pill is-after" style="--fade-delay: 1.4s;">After</span>
                     <span class="rd-hover-cue" aria-hidden="true">Click to see Before &rarr;</span>
                   </div>
                   <div class="rd-meta">
@@ -1736,8 +1921,8 @@
                   <div class="rd-thumb">
                     <img src="https://lh3.googleusercontent.com/d/1tJ_-bnQ5tne0FaIbgGudsDj8iWufrmt8=w720" alt="Maria Yakimova original YouTube thumbnail before redesign" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                     <img class="rd-after-img" style="--fade-delay: 2.8s;" src="https://lh3.googleusercontent.com/d/1VkP-tg19Fn2ToNsb0ullvBBZVF7KZfSl=w720" alt="Maria Yakimova redesigned YouTube thumbnail by Mohammad Zamani" width="320" height="180" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
-                    <span class="rd-tag-pill">After</span>
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                    <span class="rd-tag-pill is-before" aria-hidden="true">Before</span>
+                    <span class="rd-tag-pill is-after" style="--fade-delay: 2.8s;">After</span>
                     <span class="rd-hover-cue" aria-hidden="true">Click to see Before &rarr;</span>
                   </div>
                   <div class="rd-meta">
@@ -1750,8 +1935,8 @@
                   <div class="rd-thumb">
                     <img src="https://lh3.googleusercontent.com/d/1WNnkEyaPBveyNe7k2adExzXhs6tPmAMy=w720" alt="Cassandra English Teacher original YouTube thumbnail before redesign" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">
                     <img class="rd-after-img" style="--fade-delay: 4.2s;" src="https://lh3.googleusercontent.com/d/1ZCThNu2ptrnuixrpNtGUyi0fyWsEyh75=w720" alt="Cassandra English Teacher redesigned YouTube thumbnail by Mohammad Zamani" width="320" height="180" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
-                    <span class="rd-tag-pill">After</span>
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                    <span class="rd-tag-pill is-before" aria-hidden="true">Before</span>
+                    <span class="rd-tag-pill is-after" style="--fade-delay: 4.2s;">After</span>
                     <span class="rd-hover-cue" aria-hidden="true">Click to see Before &rarr;</span>
                   </div>
                   <div class="rd-meta">
@@ -1762,7 +1947,7 @@
               </div>
             </div>
 
-            <!-- BOX 2: CONCEPT WORKS (2 Shown Initially + Show More to Reveal All 9, Click -> Popup -> Viewed) -->
+            <!-- BOX 2: CONCEPT WORKS (3D Roll Default + Show More Reveals Full Grid) -->
             <div class="work-box" id="concepts-box" aria-labelledby="concepts-box-heading">
               <div class="work-box-head">
                 <div class="work-box-title-group">
@@ -1772,118 +1957,139 @@
                 </div>
               </div>
 
-              <div class="concept-grid" id="portfolio-grid">
-                <article class="card" data-project-index="0" tabindex="0" role="button" aria-label="View case study: How Nvidia Built an Unbreakable AI Monopoly">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1ZWXvc25L00zavMKEtQ3E3Qva7D5KdtF5=w720" alt="Custom Tech and AI YouTube thumbnail design for How Nvidia Built an Unbreakable AI Monopoly by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+              <div class="concept-stage-shell" id="concept-stage-shell">
+                <!-- Default View: 3D Rolling Carousel -->
+                <div class="concept-view-roll is-active" id="concept-view-roll" aria-hidden="false">
+                  <div class="concept-roll-stage" id="concept-roll-stage" aria-roledescription="carousel" aria-label="Concept Works 3D Carousel">
+                    <div class="concept-roll-track" id="concept-roll-track"></div>
                   </div>
-                  <div class="card-body">
-                    <h4 class="card-title">How Nvidia Built an Unbreakable AI Monopoly</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Tech &amp; AI</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
+                  <div class="concept-roll-controls">
+                    <button type="button" class="cr-arrow-btn" id="cr-prev" aria-label="Previous concept">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <div class="cr-dots" id="cr-dots" aria-label="Select concept thumbnail"></div>
+                    <button type="button" class="cr-arrow-btn" id="cr-next" aria-label="Next concept">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
                   </div>
-                </article>
+                </div>
 
-                <article class="card" data-project-index="1" tabindex="0" role="button" aria-label="View case study: How $4 Billion Vanished Without a Trace">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1fJ25j4NpCyqHXYinmuhP2yf4Sl2km3VH=w720" alt="Custom Finance documentary YouTube thumbnail design for How $4 Billion Vanished Without a Trace by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">How $4 Billion Vanished Without a Trace</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Finance</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                <!-- Expanded View: All 8 Concepts Grid (Only shown when Show More is clicked) -->
+                <div class="concept-view-grid" id="concept-view-grid" aria-hidden="true">
+                  <div class="concept-grid" id="portfolio-grid">
+                    <article class="card" data-project-index="0" tabindex="0" role="button" aria-label="View case study: How Nvidia Built an Unbreakable AI Monopoly">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1ZWXvc25L00zavMKEtQ3E3Qva7D5KdtF5=w720" alt="Custom Tech and AI YouTube thumbnail design for How Nvidia Built an Unbreakable AI Monopoly by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">How Nvidia Built an Unbreakable AI Monopoly</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Tech &amp; AI</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="2" tabindex="0" role="button" aria-label="View case study: Apple’s Biggest Threat Isn’t What You Think">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1_vfx8LfbdfJtoS3sSDq3B2Evs5NMKHkb=w720" alt="Custom Big Tech YouTube thumbnail design for Apple's Biggest Threat Isn't What You Think by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">Apple’s Biggest Threat Isn’t What You Think</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Big Tech</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                    <article class="card" data-project-index="1" tabindex="0" role="button" aria-label="View case study: How $4 Billion Vanished Without a Trace">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1fJ25j4NpCyqHXYinmuhP2yf4Sl2km3VH=w720" alt="Custom Finance documentary YouTube thumbnail design for How $4 Billion Vanished Without a Trace by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">How $4 Billion Vanished Without a Trace</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Finance</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="3" tabindex="0" role="button" aria-label="View case study: Why 90% of Funded Startups Quietly Collapse">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/11sqPMHYGAZw7Y_f3nFWP6XIym_Xxl5Rk=w720" alt="Custom Business YouTube thumbnail design showing ceramic unicorn in bear trap for Why 90% of Funded Startups Quietly Collapse" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">Why 90% of Funded Startups Quietly Collapse</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Business</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                    <article class="card" data-project-index="2" tabindex="0" role="button" aria-label="View case study: Apple’s Biggest Threat Isn’t What You Think">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1_vfx8LfbdfJtoS3sSDq3B2Evs5NMKHkb=w720" alt="Custom Big Tech YouTube thumbnail design for Apple's Biggest Threat Isn't What You Think by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">Apple’s Biggest Threat Isn’t What You Think</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Big Tech</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="4" tabindex="0" role="button" aria-label="View case study: Inside the Rise of One-Person AI Companies">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1z7_HyLV4bkMwJ2EGPJpkv5545SfjJkhu=w720" alt="Custom Future of Work YouTube thumbnail design for Inside the Rise of One-Person AI Companies by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">Inside the Rise of One-Person AI Companies</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Future of Work</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                    <article class="card" data-project-index="3" tabindex="0" role="button" aria-label="View case study: Why 90% of Funded Startups Quietly Collapse">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/11sqPMHYGAZw7Y_f3nFWP6XIym_Xxl5Rk=w720" alt="Custom Business YouTube thumbnail design showing ceramic unicorn in bear trap for Why 90% of Funded Startups Quietly Collapse" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">Why 90% of Funded Startups Quietly Collapse</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Business</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="5" tabindex="0" role="button" aria-label="View case study: The $18 Secret Luxury Brands Hide From You">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1E1cBPv_T69sDx2aVKWMnT65ODC3BsGhm=w720" alt="Custom Consumer documentary YouTube thumbnail design for The $18 Secret Luxury Brands Hide From You by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">The $18 Secret Luxury Brands Hide From You</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Consumer</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                    <article class="card" data-project-index="4" tabindex="0" role="button" aria-label="View case study: Inside the Rise of One-Person AI Companies">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1z7_HyLV4bkMwJ2EGPJpkv5545SfjJkhu=w720" alt="Custom Future of Work YouTube thumbnail design for Inside the Rise of One-Person AI Companies by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">Inside the Rise of One-Person AI Companies</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Future of Work</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="6" tabindex="0" role="button" aria-label="View case study: What AI Labs Refuse to Tell the Public">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1irD7ADnuqapLso46UqU-mLSiCgQnTSYO=w720" alt="Custom Investigation documentary YouTube thumbnail design for What AI Labs Refuse to Tell the Public by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
-                  </div>
-                  <div class="card-body">
-                    <h4 class="card-title">What AI Labs Refuse to Tell the Public</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">Investigation</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                    <article class="card" data-project-index="5" tabindex="0" role="button" aria-label="View case study: The $18 Secret Luxury Brands Hide From You">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1E1cBPv_T69sDx2aVKWMnT65ODC3BsGhm=w720" alt="Custom Consumer documentary YouTube thumbnail design for The $18 Secret Luxury Brands Hide From You by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">The $18 Secret Luxury Brands Hide From You</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Consumer</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
 
-                <article class="card is-extra" data-project-index="7" tabindex="0" role="button" aria-label="View case study: The Hidden Flaw That Destroyed an Empire">
-                  <div class="thumb-wrap">
-                    <img src="https://lh3.googleusercontent.com/d/1_MPWmvhRAq57Y22l3ZwUngaznKrXLLTI=w720" alt="Custom History documentary YouTube thumbnail design for The Hidden Flaw That Destroyed an Empire by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
-                    <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                    <article class="card" data-project-index="6" tabindex="0" role="button" aria-label="View case study: What AI Labs Refuse to Tell the Public">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1irD7ADnuqapLso46UqU-mLSiCgQnTSYO=w720" alt="Custom Investigation documentary YouTube thumbnail design for What AI Labs Refuse to Tell the Public by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">What AI Labs Refuse to Tell the Public</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">Investigation</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
+
+                    <article class="card" data-project-index="7" tabindex="0" role="button" aria-label="View case study: The Hidden Flaw That Destroyed an Empire">
+                      <div class="thumb-wrap">
+                        <img src="https://lh3.googleusercontent.com/d/1_MPWmvhRAq57Y22l3ZwUngaznKrXLLTI=w720" alt="Custom History documentary YouTube thumbnail design for The Hidden Flaw That Destroyed an Empire by Mohammad Zamani" width="1280" height="720" decoding="async" loading="lazy" referrerpolicy="no-referrer">
+                        <span class="viewed-badge" aria-hidden="true">Viewed &#10003;</span>
+                      </div>
+                      <div class="card-body">
+                        <h4 class="card-title">The Hidden Flaw That Destroyed an Empire</h4>
+                        <div class="card-footer-meta">
+                          <span class="card-tag">History</span>
+                          <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+                        </div>
+                      </div>
+                    </article>
                   </div>
-                  <div class="card-body">
-                    <h4 class="card-title">The Hidden Flaw That Destroyed an Empire</h4>
-                    <div class="card-footer-meta">
-                      <span class="card-tag">History</span>
-                      <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
-                    </div>
-                  </div>
-                </article>
+                </div>
               </div>
 
               <div class="show-more-wrap">
@@ -2662,7 +2868,6 @@
 
     let activeRdIdx = 0;
     let rdSliderAnim = null;
-    let pendingViewedRdCard = null;
 
     const rdModal = document.getElementById('rd-modal');
     const rdModalClose = document.getElementById('rd-modal-close');
@@ -2742,10 +2947,6 @@
       activeRdIdx = (idx + redesigns.length) % redesigns.length;
       const item = redesigns[activeRdIdx];
 
-      if (rdCards[activeRdIdx]) {
-        pendingViewedRdCard = rdCards[activeRdIdx];
-      }
-
       rdViewport.classList.add('is-switching');
       rdImgBefore.src = item.before;
       rdImgBefore.alt = item.beforeAlt;
@@ -2782,14 +2983,9 @@
       if (!rdModal.classList.contains('active')) return;
       rdModal.classList.remove('active');
       rdModal.setAttribute('aria-hidden', 'true');
-      if (pendingViewedRdCard) {
-        pendingViewedRdCard.classList.add('viewed');
-        pendingViewedRdCard = null;
-      }
     }
 
     function stepRedesign(dir) {
-      if (rdCards[activeRdIdx]) rdCards[activeRdIdx].classList.add('viewed');
       populateRedesignModal(activeRdIdx + dir);
     }
 
@@ -2911,6 +3107,9 @@
     ];
 
     const conceptsBox = document.getElementById('concepts-box');
+    const conceptStageShell = document.getElementById('concept-stage-shell');
+    const conceptViewRoll = document.getElementById('concept-view-roll');
+    const conceptViewGrid = document.getElementById('concept-view-grid');
     const conceptGrid = document.getElementById('portfolio-grid');
     const showMoreBtn = document.getElementById('concepts-show-more');
     const showMoreLabel = document.getElementById('concepts-show-more-label');
@@ -2918,150 +3117,227 @@
     const modal = document.getElementById('modal');
     const conceptModalDialog = document.getElementById('concept-modal-dialog');
     const modalClose = document.getElementById('modal-close');
+
     let activeProjectIdx = 0;
-    let pendingViewedCard = null;
+    let activeRollIdx = 0;
+    let isGridExpanded = false;
+    let openedFromExpandedGrid = false;
+    let pendingViewedGridIdx = null;
+    let toggleToken = 0;
 
-    /* Collapsed Crossfade Preview Cycling on the First 2 Concept Cards */
-    const conceptPreviewSlots = [
-      { card: conceptCards[0], pool: [0, 2, 4, 6], pos: 0, homeIdx: 0, hovered: false },
-      { card: conceptCards[1], pool: [1, 3, 5, 7], pos: 0, homeIdx: 1, hovered: false }
-    ].filter(s => s.card);
+    /* Build & Control Concept Works Default 3D Rolling Carousel (No Viewed Badge) */
+    const conceptRollTrack = document.getElementById('concept-roll-track');
+    const conceptRollStage = document.getElementById('concept-roll-stage');
+    const conceptRollDotsWrap = document.getElementById('cr-dots');
+    let conceptRollCards = [];
+    let conceptRollDots = [];
 
-    let conceptsInView = true;
-    let conceptTimers = [];
+    function initConceptRollCarousel() {
+      if (!conceptRollTrack || !conceptRollDotsWrap) return;
 
-    conceptPreviewSlots.forEach((slot) => {
-      const thumbWrap = slot.card.querySelector('.thumb-wrap');
-      const baseImg = thumbWrap.querySelector('img');
-      const overlayImg = document.createElement('img');
-      overlayImg.className = 'concept-fade-layer';
-      overlayImg.alt = '';
-      overlayImg.setAttribute('aria-hidden', 'true');
-      overlayImg.setAttribute('referrerpolicy', 'no-referrer');
-      overlayImg.decoding = 'async';
-      thumbWrap.insertBefore(overlayImg, thumbWrap.querySelector('.viewed-badge'));
+      conceptRollTrack.innerHTML = '';
+      conceptRollDotsWrap.innerHTML = '';
 
-      slot.baseImg = baseImg;
-      slot.overlayImg = overlayImg;
-      slot.titleEl = slot.card.querySelector('.card-title');
-      slot.tagEl = slot.card.querySelector('.card-tag');
-      slot.currentIdx = slot.homeIdx;
-      slot.card.dataset.activeProject = String(slot.homeIdx);
+      projects.forEach((p, i) => {
+        const card = document.createElement('article');
+        card.className = 'cr-card';
+        card.setAttribute('data-roll-idx', String(i));
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', `Concept: ${p.title}`);
+        card.innerHTML = `
+          <div class="thumb-wrap">
+            <img src="${p.thumb}" alt="${p.alt}" width="1280" height="720" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+          </div>
+          <div class="card-body">
+            <h4 class="card-title">${p.title}</h4>
+            <div class="card-footer-meta">
+              <span class="card-tag">${p.tag}</span>
+              <span class="card-hint" aria-hidden="true">Breakdown &rarr;</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (i !== activeRollIdx) {
+            setConceptRoll(i);
+          } else {
+            openConceptModal(i, false);
+          }
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') { e.preventDefault(); setConceptRoll(activeRollIdx + 1); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); setConceptRoll(activeRollIdx - 1); }
+          else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (i !== activeRollIdx) setConceptRoll(i);
+            else openConceptModal(i, false);
+          }
+        });
+        conceptRollTrack.appendChild(card);
 
-      slot.card.addEventListener('pointerenter', () => { slot.hovered = true; });
-      slot.card.addEventListener('pointerleave', () => { slot.hovered = false; });
-    });
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'cr-dot';
+        dot.setAttribute('aria-label', p.title);
+        dot.addEventListener('click', () => setConceptRoll(i));
+        conceptRollDotsWrap.appendChild(dot);
+      });
 
-    function transitionConceptSlot(slot, nextIdx, immediate) {
-      const p = projects[nextIdx];
-      if (!p) return;
-      slot.currentIdx = nextIdx;
-      slot.card.dataset.activeProject = String(nextIdx);
-      slot.card.setAttribute('aria-label', `View case study: ${p.title}`);
+      conceptRollCards = Array.from(conceptRollTrack.querySelectorAll('.cr-card'));
+      conceptRollDots = Array.from(conceptRollDotsWrap.querySelectorAll('.cr-dot'));
 
-      if (immediate || prefersReducedMotion) {
-        slot.overlayImg.classList.remove('is-showing');
-        slot.baseImg.src = p.thumb;
-        slot.baseImg.alt = p.alt;
-        slot.titleEl.textContent = p.title;
-        slot.tagEl.textContent = p.tag;
-        slot.card.classList.remove('is-text-fading');
+      document.getElementById('cr-prev').addEventListener('click', () => setConceptRoll(activeRollIdx - 1));
+      document.getElementById('cr-next').addEventListener('click', () => setConceptRoll(activeRollIdx + 1));
+
+      /* Horizontal Swipe on 3D Roll */
+      let sx = 0, sy = 0;
+      conceptRollStage.addEventListener('touchstart', (e) => {
+        if (!e.touches.length) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      conceptRollStage.addEventListener('touchend', (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          setConceptRoll(dx < 0 ? activeRollIdx + 1 : activeRollIdx - 1);
+        }
+      }, { passive: true });
+
+      renderConceptRoll();
+    }
+
+    function setConceptRoll(nextIdx) {
+      const total = projects.length;
+      activeRollIdx = ((nextIdx % total) + total) % total;
+      renderConceptRoll();
+    }
+
+    function renderConceptRoll() {
+      const total = conceptRollCards.length;
+      if (!total) return;
+      conceptRollCards.forEach((card, i) => {
+        let diff = (i - activeRollIdx + total) % total;
+        if (diff > total / 2) diff -= total;
+        let pos = 'hidden';
+        if (diff === 0) pos = 'center';
+        else if (diff === -1) pos = 'left';
+        else if (diff === 1) pos = 'right';
+        else if (diff === -2) pos = 'far-left';
+        else if (diff === 2) pos = 'far-right';
+        card.setAttribute('data-pos', pos);
+        card.setAttribute('aria-current', pos === 'center' ? 'true' : 'false');
+      });
+      conceptRollDots.forEach((dot, i) => dot.classList.toggle('is-active', i === activeRollIdx));
+    }
+
+    initConceptRollCarousel();
+
+    /* Show More (3D Roll -> Full Grid) & Show Less (Full Grid -> 3D Roll) with Immediate Camera Glide */
+    showMoreBtn.addEventListener('click', () => {
+      const token = ++toggleToken;
+      const shouldExpand = !isGridExpanded;
+      isGridExpanded = shouldExpand;
+
+      showMoreBtn.classList.toggle('is-open', shouldExpand);
+      showMoreBtn.setAttribute('aria-expanded', String(shouldExpand));
+      showMoreLabel.textContent = shouldExpand ? 'Show Less' : 'Show More';
+
+      if (prefersReducedMotion) {
+        conceptViewRoll.classList.toggle('is-active', !shouldExpand);
+        conceptViewRoll.setAttribute('aria-hidden', String(shouldExpand));
+        conceptViewGrid.classList.toggle('is-active', shouldExpand);
+        conceptViewGrid.setAttribute('aria-hidden', String(!shouldExpand));
+        conceptGrid.classList.toggle('is-revealed', shouldExpand);
+        conceptGrid.classList.remove('is-closing');
         return;
       }
 
-      /* Preload next thumbnail cleanly before crossfading */
-      const pre = new Image();
-      pre.referrerPolicy = 'no-referrer';
-      pre.onload = () => {
-        if (conceptGrid.classList.contains('is-expanded')) return;
-        slot.overlayImg.src = p.thumb;
-        slot.card.classList.add('is-text-fading');
-        requestAnimationFrame(() => {
-          slot.overlayImg.classList.add('is-showing');
+      if (shouldExpand) {
+        /* 1. Measure starting height (3D Roll), swap cleanly into Full Grid, animate height smoothly */
+        const startH = conceptStageShell.offsetHeight;
+        conceptStageShell.classList.add('is-animating');
+        conceptStageShell.style.transition = 'none';
+        conceptStageShell.style.height = startH + 'px';
+
+        conceptViewRoll.classList.remove('is-active', 'is-entering', 'is-leaving');
+        conceptViewRoll.setAttribute('aria-hidden', 'true');
+
+        conceptGrid.classList.remove('is-closing', 'is-revealed');
+        conceptCards.forEach((c, i) => {
+          c.style.setProperty('--stagger', `${30 + i * 38}ms`);
         });
-        setTimeout(() => {
-          if (conceptGrid.classList.contains('is-expanded')) return;
-          slot.titleEl.textContent = p.title;
-          slot.tagEl.textContent = p.tag;
-          slot.card.classList.remove('is-text-fading');
-        }, 280);
-        setTimeout(() => {
-          slot.baseImg.src = p.thumb;
-          slot.baseImg.alt = p.alt;
-          slot.overlayImg.classList.remove('is-showing');
-        }, 760);
-      };
-      pre.src = p.thumb;
-    }
+        conceptViewGrid.classList.add('is-active');
+        conceptViewGrid.setAttribute('aria-hidden', 'false');
 
-    function stopConceptCycling() {
-      conceptTimers.forEach(id => { clearInterval(id); clearTimeout(id); });
-      conceptTimers = [];
-    }
+        const targetH = conceptViewGrid.scrollHeight + 14;
+        conceptStageShell.getBoundingClientRect();
+        conceptStageShell.style.transition = '';
+        conceptStageShell.style.height = targetH + 'px';
 
-    function startConceptCycling() {
-      stopConceptCycling();
-      if (prefersReducedMotion || conceptGrid.classList.contains('is-expanded')) return;
-
-      conceptPreviewSlots.forEach((slot, sIdx) => {
-        const startDelay = sIdx === 0 ? 3200 : 5400;
-        const tId = setTimeout(() => {
-          const tick = () => {
-            if (document.hidden || !conceptsInView || conceptGrid.classList.contains('is-expanded') || modal.classList.contains('active') || slot.hovered) return;
-            slot.pos = (slot.pos + 1) % slot.pool.length;
-            transitionConceptSlot(slot, slot.pool[slot.pos], false);
-          };
-          tick();
-          const ivId = setInterval(tick, 4400);
-          conceptTimers.push(ivId);
-        }, startDelay);
-        conceptTimers.push(tId);
-      });
-    }
-
-    if ('IntersectionObserver' in window && conceptsBox) {
-      new IntersectionObserver((entries) => {
-        conceptsInView = entries[0].isIntersecting;
-      }, { root: isEmbedded ? scroller : null, threshold: 0.05 }).observe(conceptsBox);
-    }
-
-    startConceptCycling();
-
-    /* Show More / Show Less with Proportional Smooth Camera Movement */
-    showMoreBtn.addEventListener('click', () => {
-      const expanded = conceptGrid.classList.toggle('is-expanded');
-      showMoreBtn.classList.toggle('is-open', expanded);
-      showMoreBtn.setAttribute('aria-expanded', String(expanded));
-      showMoreLabel.textContent = expanded ? 'Show Less' : 'Show More';
-
-      if (expanded) {
-        stopConceptCycling();
-        conceptPreviewSlots.forEach((slot) => {
-          slot.pos = 0;
-          transitionConceptSlot(slot, slot.homeIdx, true);
-        });
-      } else {
-        conceptPreviewSlots.forEach((slot) => {
-          slot.pos = 0;
-          transitionConceptSlot(slot, slot.homeIdx, true);
-        });
-        startConceptCycling();
-      }
-
-      notifyLayoutChanged();
-
-      /* Camera glides gently down on Show More, and smoothly back up on Show Less */
-      requestAnimationFrame(() => {
+        /* 2. IMMEDIATELY glide camera downward (fast 360ms ease-out — zero lag) */
         const boxTop = getLayoutTop(conceptsBox);
-        if (expanded) {
-          const currentY = getScrollTop();
-          const targetDown = Math.max(currentY + 150, boxTop + 28);
-          smoothScrollToY(targetDown);
-        } else {
-          const targetUp = Math.max(0, boxTop - 26);
-          smoothScrollToY(targetUp);
-        }
-      });
+        const curY = getScrollTop();
+        const targetDown = Math.min(boxTop + 80, Math.max(curY + 115, boxTop - 8));
+        smoothScrollToY(targetDown, 360, true);
+
+        requestAnimationFrame(() => {
+          if (token !== toggleToken) return;
+          conceptGrid.classList.add('is-revealed');
+        });
+
+        setTimeout(() => {
+          if (token !== toggleToken) return;
+          conceptStageShell.style.height = '';
+          conceptStageShell.classList.remove('is-animating');
+          conceptCards.forEach(c => c.style.removeProperty('--stagger'));
+          notifyLayoutChanged();
+        }, 520);
+      } else {
+        /* 1. IMMEDIATELY glide camera upward on click (fast 360ms ease-out — zero lag) */
+        const boxTop = getLayoutTop(conceptsBox);
+        smoothScrollToY(Math.max(0, boxTop - 24), 360, true);
+
+        /* 2. Smoothly fade grid cards out, then smoothly transition height & reveal 3D Roll */
+        const startH = conceptStageShell.offsetHeight;
+        conceptStageShell.classList.add('is-animating');
+        conceptStageShell.style.transition = 'none';
+        conceptStageShell.style.height = startH + 'px';
+
+        conceptCards.forEach((c, i) => {
+          const rev = conceptCards.length - 1 - i;
+          c.style.setProperty('--close-stagger', `${rev * 16}ms`);
+        });
+        conceptGrid.classList.add('is-closing');
+        conceptGrid.classList.remove('is-revealed');
+
+        setTimeout(() => {
+          if (token !== toggleToken) return;
+          conceptViewGrid.classList.remove('is-active');
+          conceptViewGrid.setAttribute('aria-hidden', 'true');
+          conceptGrid.classList.remove('is-closing');
+          conceptCards.forEach(c => c.style.removeProperty('--close-stagger'));
+
+          conceptViewRoll.classList.add('is-active', 'is-entering');
+          conceptViewRoll.setAttribute('aria-hidden', 'false');
+          renderConceptRoll();
+
+          const rollH = conceptViewRoll.scrollHeight + 14;
+          conceptStageShell.getBoundingClientRect();
+          conceptStageShell.style.transition = '';
+          conceptStageShell.style.height = rollH + 'px';
+
+          setTimeout(() => {
+            if (token !== toggleToken) return;
+            conceptStageShell.style.height = '';
+            conceptStageShell.classList.remove('is-animating');
+            conceptViewRoll.classList.remove('is-entering');
+            notifyLayoutChanged();
+          }, 500);
+        }, 210);
+      }
     });
 
     function populateConceptModal(idx) {
@@ -3069,9 +3345,8 @@
       const p = projects[activeProjectIdx];
       if (!p) return;
 
-      if (conceptCards[activeProjectIdx]) {
-        pendingViewedCard = conceptCards[activeProjectIdx];
-      }
+      /* Only track Viewed state when browsing from the expanded Grid */
+      pendingViewedGridIdx = openedFromExpandedGrid ? activeProjectIdx : null;
 
       document.getElementById('m-img').src = p.img;
       document.getElementById('m-img').alt = p.alt;
@@ -3081,30 +3356,30 @@
       document.getElementById('m-strategy').textContent = p.strategy;
     }
 
-    function openConceptModal(idx, sourceCard) {
+    function openConceptModal(idx, fromGrid) {
+      openedFromExpandedGrid = !!fromGrid;
       populateConceptModal(idx);
-      if (sourceCard) pendingViewedCard = sourceCard;
       modal.classList.add('active');
       modal.setAttribute('aria-hidden', 'false');
     }
 
     function stepConcept(dir) {
-      if (conceptCards[activeProjectIdx]) conceptCards[activeProjectIdx].classList.add('viewed');
+      if (openedFromExpandedGrid && conceptCards[activeProjectIdx]) {
+        conceptCards[activeProjectIdx].classList.add('viewed');
+      }
       populateConceptModal(activeProjectIdx + dir);
+      if (!isGridExpanded) setConceptRoll(activeProjectIdx);
     }
 
     conceptCards.forEach(card => {
-      const openFromCard = () => {
-        const isCollapsed = !conceptGrid.classList.contains('is-expanded');
-        const activeIdx = (isCollapsed && card.dataset.activeProject !== undefined)
-          ? Number(card.dataset.activeProject)
-          : Number(card.getAttribute('data-project-index'));
-        openConceptModal(activeIdx, conceptCards[activeIdx] || card);
+      const openFromGrid = () => {
+        const idx = Number(card.getAttribute('data-project-index'));
+        openConceptModal(idx, true);
       };
 
-      card.addEventListener('click', openFromCard);
+      card.addEventListener('click', openFromGrid);
       card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFromCard(); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFromGrid(); }
       });
     });
 
@@ -3112,10 +3387,11 @@
       if (!modal.classList.contains('active')) return;
       modal.classList.remove('active');
       modal.setAttribute('aria-hidden', 'true');
-      if (pendingViewedCard) {
-        pendingViewedCard.classList.add('viewed');
-        pendingViewedCard = null;
+      if (openedFromExpandedGrid && pendingViewedGridIdx !== null && conceptCards[pendingViewedGridIdx]) {
+        conceptCards[pendingViewedGridIdx].classList.add('viewed');
       }
+      pendingViewedGridIdx = null;
+      openedFromExpandedGrid = false;
     }
 
     modalClose.addEventListener('click', closeModal);
@@ -3397,7 +3673,7 @@
     /* 9. Smooth Scroll Handler */
     let activeScrollAnim = null;
 
-    function smoothScrollToY(targetY) {
+    function smoothScrollToY(targetY, customDuration, instantStart) {
       if (activeScrollAnim) { cancelAnimationFrame(activeScrollAnim); activeScrollAnim = null; }
       const maxScroll = isEmbedded
         ? Math.max(0, scroller.scrollHeight - scroller.clientHeight)
@@ -3409,12 +3685,13 @@
       if (Math.abs(distance) < 2) return;
       if (prefersReducedMotion) { setScrollTop(destination); return; }
 
-      const duration = 660;
-      let startTime = null;
+      const duration = customDuration || 540;
+      const startTime = performance.now();
       function step(now) {
-        if (!startTime) startTime = now;
-        const progress = Math.min((now - startTime) / duration, 1);
-        const ease = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        const progress = Math.min(Math.max(0, (now - startTime) / duration), 1);
+        const ease = instantStart
+          ? 1 - Math.pow(1 - progress, 3)
+          : (progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2);
         setScrollTop(start + distance * ease);
         if (progress < 1) activeScrollAnim = requestAnimationFrame(step);
         else activeScrollAnim = null;
